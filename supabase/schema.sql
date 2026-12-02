@@ -19,6 +19,11 @@ create table if not exists public.orders (
   paid_at timestamptz
 );
 
+-- Existing orders stay private until a verified live Stripe event confirms them.
+alter table public.orders add column if not exists payment_live boolean not null default false;
+create index if not exists orders_recent_live_paid on public.orders (paid_at desc)
+  where status = 'paid' and payment_live = true;
+
 alter table public.orders enable row level security;
 -- Orders are written and read only by the Edge Functions using the service role.
 revoke all on public.orders from anon, authenticated;
