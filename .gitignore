@@ -1,0 +1,4 @@
+# Lokale API-Schluessel fuer die Unsplash-MCP-Einrichtung.
+.env
+.env.*
+!.env.example

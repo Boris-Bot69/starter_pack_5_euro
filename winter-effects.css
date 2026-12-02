@@ -1,0 +1,219 @@
+/* --- START WINTER-EFFEKTE --- */
+
+/* Das Foto liegt innerhalb der vorhandenen Motivflaeche: kein Layoutversatz. */
+html[data-season="winter"] .winter-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 65% center;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease, transform 700ms cubic-bezier(.2, .65, .3, 1);
+}
+
+html[data-season="winter"] .winter-image-ready .winter-image {
+  opacity: 1;
+}
+
+/* Die Illustration bleibt als Rueckfall erhalten, bis das Foto geladen ist. */
+html[data-season="winter"] .winter-image-ready .winter-window,
+html[data-season="winter"] .winter-image-ready .winter-objects {
+  display: none;
+}
+
+html[data-season="winter"] .winter-image-ready::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 42, 54, .32), transparent 45%, rgba(18, 42, 54, .12));
+  pointer-events: none;
+}
+
+html[data-season="winter"] .winter-image-ready .winter-caption {
+  z-index: 1;
+  text-shadow: 0 1px 8px rgba(18, 42, 54, .5);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-season="winter"] .winter-image-ready {
+    transition: box-shadow 700ms ease;
+  }
+
+  html[data-season="winter"] .winter-image-ready:hover {
+    box-shadow: 0 32px 76px rgba(24, 52, 67, .25);
+  }
+
+  html[data-season="winter"] .winter-image-ready:hover .winter-image {
+    transform: scale(1.03);
+  }
+}
+
+/* Eine dezente, feste Dekorationsebene; Navigation und Dialoge liegen darueber. */
+.winter-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.winter-flake {
+  position: absolute;
+  top: -2rem;
+  color: #edf5f8;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(24, 52, 67, .14);
+  pointer-events: none;
+  animation: winter-snowfall linear infinite;
+}
+
+.winter-snow-paused .winter-flake {
+  animation-play-state: paused;
+}
+
+@keyframes winter-snowfall {
+  from { transform: translate3d(0, -2rem, 0) rotate(0deg); }
+  to { transform: translate3d(var(--winter-drift), calc(100vh + 4rem), 0) rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-snow { display: none; }
+  .winter-flake { animation: none; }
+  html[data-season="winter"] .winter-image { transition: none; }
+}
+
+/* Kleiner Quellenlink im Motiv, ohne Platz im bestehenden Layout zu belegen. */
+html[data-season="winter"] .winter-photo-credit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  max-width: calc(100% - 24px);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(248, 250, 251, .88);
+  color: #183443;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+html[data-season="winter"] .winter-photo-credit:hover { text-decoration: underline; }
+html[data-season="winter"] .winter-photo-credit:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+/* --- ENDE WINTER-EFFEKTE --- */
+
+/* --- START ITEM-BILDER: kompakte Fotokacheln im vorhandenen Kartenraster --- */
+.item-photo-slot {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(30, 56, 45, .08);
+  pointer-events: none;
+}
+
+.item-photo-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  pointer-events: none;
+}
+
+.item-photo-grid-1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.item-photo-grid-3 .item-photo-cell:last-child { grid-column: 1 / -1; }
+.item-photo-cell { min-width: 0; min-height: 0; overflow: hidden; }
+
+.item-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease, transform 650ms cubic-bezier(.2, .65, .3, 1);
+}
+
+.item-photo-loaded { opacity: 1; }
+.item-photo-ready > svg { visibility: hidden; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .item-card:hover .item-photo { transform: scale(1.04); }
+}
+
+.item-photo-credits {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(255, 253, 247, .6);
+  font-size: 11px;
+}
+
+.item-photo-credits summary { cursor: pointer; width: fit-content; }
+.item-photo-credit-list { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.item-photo-credit-list a:hover { color: var(--brand); text-decoration: underline; }
+.item-photo-credits summary:focus-visible,
+.item-photo-credit-list a:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .item-photo { transition: none; }
+}
+/* --- ENDE ITEM-BILDER --- */
+
+/* --- START HINTERGRUND-THEME: Winterwald, Salbei und warmes Leinen --- */
+html[data-season="winter"] {
+  --paper: #f0f5ef;
+  --surface: #fbfdf8;
+  --ink: #193b33;
+  --muted: #587166;
+  --line: #d4e2d7;
+  --brand: #285e4c;
+  --brand-dark: #194132;
+  --accent: #bd7950;
+}
+
+html[data-season="winter"] body {
+  background-color: var(--paper) !important;
+  background-image:
+    radial-gradient(ellipse 95% 28% at 100% 0%, rgba(176, 204, 182, .45), transparent 75%),
+    radial-gradient(ellipse 80% 24% at 0% 40%, rgba(221, 230, 199, .5), transparent 75%),
+    radial-gradient(ellipse 85% 28% at 100% 78%, rgba(196, 216, 200, .35), transparent 80%),
+    repeating-linear-gradient(0deg, rgba(35, 74, 54, .014) 0, rgba(35, 74, 54, .014) 1px, transparent 1px, transparent 4px),
+    linear-gradient(155deg, #eef5ef 0%, #fbf8ee 45%, #edf4eb 100%) !important;
+}
+
+html[data-season="normal"] body {
+  background-image:
+    radial-gradient(ellipse 90% 28% at 100% 0%, rgba(198, 220, 190, .35), transparent 75%),
+    radial-gradient(ellipse 80% 24% at 0% 65%, rgba(237, 213, 173, .25), transparent 80%),
+    linear-gradient(155deg, #f8f5eb, #fffaf1 45%, #f0f4e8) !important;
+}
+
+html[data-season] .hero-glow { background: transparent; }
+html[data-season] #how,
+html[data-season] #feed {
+  background: linear-gradient(110deg, rgba(231, 240, 226, .72), rgba(251, 249, 238, .76)) !important;
+  border-color: rgba(189, 211, 191, .55) !important;
+}
+
+html[data-season] .cat-card {
+  background: rgba(255, 254, 249, .86) !important;
+  box-shadow: 0 12px 34px rgba(32, 63, 46, .06);
+}
+
+html[data-season] .item-card { background: rgba(255, 254, 251, .96); }
+html[data-season] .item-card:hover { background: #f4f8ef; }
+html[data-season] .item-card.selected { background: #edf5e9; }
+html[data-season] nav { background: rgba(253, 252, 246, .93) !important; }
+html[data-season] footer { background: linear-gradient(135deg, #163e33, #102a25); }
+/* --- ENDE HINTERGRUND-THEME --- */
