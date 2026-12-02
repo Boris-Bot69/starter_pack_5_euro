@@ -11,6 +11,20 @@ const cors = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+function checkoutReturnBase(origin: string | null) {
+  const storefront = 'https://boris-bot69.github.io/starter_pack_5_euro/';
+  try {
+    const url = new URL(origin || '');
+    if (!['https:', 'http:'].includes(url.protocol)) return storefront;
+    // GitHub Pages serves this shop under a repository path.
+    if (url.origin === new URL(storefront).origin) return storefront;
+    return `${url.origin}/`;
+  } catch {
+    // file:// pages send the literal Origin: null, which Stripe cannot use.
+    return storefront;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -39,13 +53,13 @@ Deno.serve(async (req) => {
     if (orderError) throw orderError;
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' });
-    const origin = req.headers.get('origin') || 'https://boris-bot69.github.io/starter_pack_5_euro';
+    const returnBase = checkoutReturnBase(req.headers.get('origin'));
     const session = await stripe.checkout.sessions.create({
       mode: 'payment', customer_email: customer.email,
       line_items: items.map(item => ({ price_data: { currency: 'eur', product_data: { name: item.name }, unit_amount: Math.round(item.price * 100) }, quantity: 1 })),
       metadata: { order_id: order.id, client_order_id: clientOrderId },
-      success_url: `${origin}/?payment=success&order=${clientOrderId}`,
-      cancel_url: `${origin}/?payment=cancelled`,
+      success_url: `${returnBase}?payment=success&order=${clientOrderId}`,
+      cancel_url: `${returnBase}?payment=cancelled`,
     });
     await supabase.from('orders').update({ stripe_checkout_session_id: session.id }).eq('id', order.id);
     return json({ url: session.url });

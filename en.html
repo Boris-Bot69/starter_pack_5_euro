@@ -538,7 +538,7 @@ async function submitOrder(e) {
   if (!config?.anonKey) { alert('The payment function is not configured yet.'); return; }
   const button = e.target.querySelector('button[type="submit"]'); button.disabled = true;
   try {
-    const customer = { name: document.getElementById('form-name').value.trim(), email: document.getElementById('form-email').value.trim(), arrival: document.getElementById('form-arrival').value, address: document.getElementById('form-address').value.trim() };
+    const customer = { name: document.getElementById('form-name').value.trim(), email: document.getElementById('form-email').value.trim(), type: 'Customer', arrival: document.getElementById('form-arrival').value, address: document.getElementById('form-address').value.trim() };
     const response = await fetch(config.checkoutFunctionUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: config.anonKey, Authorization: `Bearer ${config.anonKey}` }, body: JSON.stringify({ customer, itemIds: getSelected().map(item => item.id) }) });
     const result = await response.json();
     if (!response.ok || !result.url) throw new Error(result.error || 'Checkout could not be started.');

@@ -68,6 +68,42 @@ test('both languages render pack contents and totals in both seasons', () => {
   }
 });
 
+test('checkout sends customer fields required by older deployments in both languages', async () => {
+  for (const language of ['de', 'en']) {
+    const fields = { 'form-name': ' Test Customer ', 'form-email': 'test@example.com', 'form-arrival': '2026-12-03', 'form-address': 'Test address' };
+    const button = { disabled: false };
+    let payload;
+    const document = { documentElement: { lang: language, dataset: {} }, addEventListener() {},
+      getElementById: id => ({ value: fields[id] }) };
+    const context = vm.createContext({ document, URLSearchParams, Date,
+      window: { location: { search: '' }, UNISTARTER_COLLECTIONS: collections,
+        UNISTARTER_SUPABASE: { anonKey: 'public', checkoutFunctionUrl: 'https://example.com/checkout' } },
+      alert: message => assert.fail(message),
+      fetch: async (url, options) => { payload = JSON.parse(options.body); return { ok: true, json: async () => ({ url: 'https://checkout.stripe.com/test' }) }; } });
+    vm.runInContext(fs.readFileSync('shop.js', 'utf8'), context);
+    const html = fs.readFileSync(language === 'de' ? 'index.html' : 'en.html', 'utf8');
+    vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1], context);
+    vm.runInContext("cart.scarf = true", context);
+    context.event = { preventDefault() {}, target: { querySelector: () => button } };
+    await vm.runInContext('submitOrder(event)', context);
+    assert.deepEqual(payload.customer, { name: 'Test Customer', email: 'test@example.com', type: 'Customer', arrival: '2026-12-03', address: 'Test address' });
+    assert.deepEqual(payload.itemIds, ['scarf']);
+    assert.equal(context.window.location.href, 'https://checkout.stripe.com/test');
+  }
+});
+
+test('Stripe return URLs support local files and preserve the GitHub Pages shop path', () => {
+  const context = vm.createContext({ URL, Deno: { serve() {} } });
+  vm.runInContext(ts('supabase/functions/create-checkout-session/index.ts'), context);
+  const storefront = 'https://boris-bot69.github.io/starter_pack_5_euro/';
+  for (const origin of [null, 'null', '', 'file:///shop/index.html', 'invalid', 'https://boris-bot69.github.io']) {
+    context.origin = origin;
+    assert.equal(vm.runInContext('checkoutReturnBase(origin)', context), storefront);
+  }
+  context.origin = 'http://localhost:5500';
+  assert.equal(vm.runInContext('checkoutReturnBase(origin)', context), 'http://localhost:5500/');
+});
+
 test('public endpoint filters live paid orders and excludes personal details and mystery contents', async () => {
   const filters = [];
   const query = { select(value) { assert.equal(value, 'items,total,paid_at'); return this; },
