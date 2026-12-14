@@ -1,43 +1,77 @@
-# Simple workflow for deploying static content to GitHub Pages
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare static site
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp index.html en.html catalog-data.js shop.js supabase-config.js item-photos.js winter-effects.css winter-effects.js _site/
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: github-pages
+          path: _site
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Wait for Pages artifact
+        uses: actions/github-script@v8
         with:
-          # Upload entire repository
-          path: '.'
+          retries: 3
+          script: |
+            for (let attempt = 1; attempt <= 10; attempt++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                ...context.repo,
+                run_id: context.runId,
+                per_page: 100,
+              });
+              const artifacts = data.artifacts.filter(artifact =>
+                artifact.name === 'github-pages' && !artifact.expired
+              );
+              if (artifacts.length === 1) {
+                core.info(`Pages artifact ready: ${artifacts[0].id}`);
+                return;
+              }
+              if (artifacts.length > 1) {
+                throw new Error('Multiple github-pages artifacts found. Start a new workflow run.');
+              }
+              if (attempt < 10) {
+                core.info(`Pages artifact not visible yet (attempt ${attempt}/10). Retrying in 3 seconds.`);
+                await new Promise(resolve => setTimeout(resolve, 3000));
+              }
+            }
+            throw new Error('No unexpired github-pages artifact found. Re-run all jobs to upload the site again.');
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages
