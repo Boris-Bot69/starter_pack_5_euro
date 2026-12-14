@@ -18,33 +18,54 @@ function server(path, extras) {
   return handler;
 }
 
-test('three transparent packs and one mystery box per season; backend prices agree', () => {
+test('only drinking glasses, winter jackets and the existing mystery box can be ordered; backend prices agree', () => {
   const context = vm.createContext({ crypto: webcrypto });
   vm.runInContext(ts('supabase/functions/_shared/catalog.ts'), context);
   vm.runInContext(ts('supabase/functions/_shared/resolve-order.ts'), context);
   const backend = vm.runInContext('catalog', context);
   for (const categories of Object.values(collections)) {
     const items = categories.flatMap(c => c.items);
-    assert.equal(items.filter(i => i.contents).length, 3);
+    assert.equal(items.length, 3);
+    assert.deepEqual(items.filter(i => !i.mystery).map(i => i.id), ['glasses', 'winter_jacket']);
+    assert.equal(items.filter(i => i.contents).length, 0);
     assert.equal(items.filter(i => i.mystery).length, 1);
     for (const item of items) {
       assert.equal(backend[item.id].price, item.price);
-      if (item.contents) assert.equal(item.price, item.contents.reduce((sum, id) => sum + backend[id].price, 0));
     }
+  }
+  assert.deepEqual(Object.keys(backend).sort(), ['glasses', 'normal_mystery', 'winter_jacket', 'winter_mystery']);
+  const essentials = vm.runInContext("resolveOrder(['glasses', 'winter_jacket'])", context);
+  assert.equal(essentials[0].price, 2);
+  assert.equal(essentials[1].price, 5);
+  assert.equal(essentials.reduce((total, item) => total + item.price, 0), 7);
+  const previousPools = {
+    winter: ['blanket', 'bottle', 'thermos', 'mugs', 'lamp', 'bike_lights'],
+    normal: ['normal_sheets', 'normal_pillow', 'normal_blanket', 'normal_towel', 'normal_plate', 'normal_cutlery', 'normal_pot', 'normal_pan', 'normal_bottle', 'normal_adapter'],
+  };
+  for (const season of ['winter', 'normal']) {
+    const box = collections[season].flatMap(category => category.items).find(item => item.mystery);
+    assert.deepEqual(box.mysteryPool.map(item => item.id), previousPools[season]);
   }
   for (const season of ['winter', 'normal']) for (let i = 0; i < 25; i++) {
     const box = vm.runInContext(`resolveOrder(['${season}_mystery'])[0]`, context);
     assert.equal(box.contents.length, 3);
     assert.equal(new Set(box.contents.map(i => i.id)).size, 3);
     assert.equal(box.price, 15);
-    assert(!box.contents.some(i => ['gloves', 'thermals'].includes(i.id)));
+    const pool = collections[season].flatMap(category => category.items).find(item => item.mystery).mysteryPool;
+    for (const content of box.contents) {
+      const item = pool.find(item => item.id === content.id);
+      assert(item);
+      assert.equal(content.name, item.name);
+      assert.equal(content.price, item.price);
+    }
+    assert(!box.contents.some(i => ['winter_jacket', 'gloves', 'thermals'].includes(i.id)));
   }
-  for (const ids of [['toString'], ['bogus'], ['scarf', 'scarf'], []]) {
+  for (const ids of [['toString'], ['bogus'], ['glasses', 'glasses'], ['scarf'], ['blanket'], ['normal_sheets'], ['winter_cozy_cabin'], ['normal_soft_landing'], []]) {
     assert.throws(() => vm.runInContext(`resolveOrder(${JSON.stringify(ids)})`, context));
   }
 });
 
-test('both languages render pack contents and totals in both seasons', () => {
+test('both languages render only the two essentials and mystery box with correct totals in both seasons', () => {
   for (const season of ['normal', 'winter']) for (const language of ['de', 'en']) {
     const nodes = new Map();
     const document = { documentElement: { lang: language, dataset: {} }, addEventListener() {},
@@ -55,15 +76,19 @@ test('both languages render pack contents and totals in both seasons', () => {
     vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1], context);
     vm.runInContext('renderCatalog()', context);
     const rendered = nodes.get('catalog-container').innerHTML;
-    for (const pack of collections[season][0].items) {
-      assert(rendered.includes(pack.name));
-      for (const id of pack.contents || []) {
-        const item = collections[season].flatMap(c => c.items).find(i => i.id === id);
-        assert(rendered.includes(language === 'en' ? item.en : item.name));
-      }
+    assert.equal([...rendered.matchAll(/id="item-/g)].length, 3);
+    for (const item of collections[season].flatMap(category => category.items)) {
+      assert(rendered.includes(language === 'en' ? item.en : item.name));
+      if (!item.mystery) assert(rendered.includes(language === 'en' ? item.enDescription : item.description));
     }
-    vm.runInContext(`cart['${collections[season][0].items[0].id}'] = true`, context);
-    assert.equal(vm.runInContext('getTotal()', context), collections[season][0].items[0].price);
+    assert(!/Frost Fighter|Cozy Cabin|Night Owl|Soft Landing|Kitchen Kickoff|Daily Essentials|item-scarf|item-normal_sheets/.test(rendered));
+    vm.runInContext('cart.glasses = true', context);
+    assert.equal(vm.runInContext('getTotal()', context), 2);
+    vm.runInContext('cart.winter_jacket = true', context);
+    assert.equal(vm.runInContext('getTotal()', context), 7);
+    vm.runInContext(`cart['${season}_mystery'] = true; cart.scarf = true`, context);
+    assert.equal(vm.runInContext('getTotal()', context), 22);
+    assert.equal(vm.runInContext('getSelected().length', context), 3);
     assert(!/DEMO_FEED|localStorage|form-type|STARTER5/.test(html));
   }
 });
@@ -83,11 +108,11 @@ test('checkout sends customer fields required by older deployments in both langu
     vm.runInContext(fs.readFileSync('shop.js', 'utf8'), context);
     const html = fs.readFileSync(language === 'de' ? 'index.html' : 'en.html', 'utf8');
     vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1], context);
-    vm.runInContext("cart.scarf = true", context);
+    vm.runInContext('cart.glasses = true; cart.winter_jacket = true; cart.scarf = true', context);
     context.event = { preventDefault() {}, target: { querySelector: () => button } };
     await vm.runInContext('submitOrder(event)', context);
     assert.deepEqual(payload.customer, { name: 'Test Customer', email: 'test@example.com', type: 'Customer', arrival: '2026-12-03', address: 'Test address' });
-    assert.deepEqual(payload.itemIds, ['scarf']);
+    assert.deepEqual(payload.itemIds, ['glasses', 'winter_jacket']);
     assert.equal(context.window.location.href, 'https://checkout.stripe.com/test');
   }
 });

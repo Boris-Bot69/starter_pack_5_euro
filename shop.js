@@ -9,17 +9,17 @@ function getSeasonCatalog(language) {
   return window.UNISTARTER_COLLECTIONS[SHOP_SEASON].map(category => ({
     ...category,
     category: language === 'en' ? category.enCategory : category.category,
-    sub: category.enSub,
+    sub: language === 'en' ? category.enSub : category.de,
     items: category.items.map(item => language === 'en'
-      ? { ...item, name: item.en, de: item.name } : { ...item }),
+      ? { ...item, name: item.en, de: item.name, description: item.enDescription } : { ...item }),
   }));
 }
 
 function packDescription(item) {
   const english = document.documentElement.lang === 'en';
   if (item.mystery) return english
-    ? '3 surprise items from this collection. Exact contents revealed on delivery. No sized clothing. €15 per box.'
-    : '3 Überraschungsartikel aus dieser Kollektion. Inhalt wird bei Lieferung enthüllt. Keine Kleidung mit Größenwahl. 15 € pro Box.';
+    ? '3 surprise items. Exact contents revealed on delivery. No sized clothing. €15 per box.'
+    : '3 Überraschungsartikel. Inhalt wird bei Lieferung enthüllt. Keine Kleidung mit Größenwahl. 15 € pro Box.';
   const items = getSeasonCatalog(document.documentElement.lang).flatMap(c => c.items);
   return (english ? 'Inside: ' : 'Enthalten: ') + item.contents.map(id => items.find(i => i.id === id).name).join(' + ');
 }
@@ -37,29 +37,32 @@ function applySeasonCopy() {
   const badge = hero.querySelector('.inline-flex');
   const tile = hero.querySelector('.hero-tile');
   const stats = hero.querySelector('.grid.grid-cols-3');
-  stats.children[0].firstElementChild.textContent = '3 + 1';
-  stats.children[0].lastElementChild.textContent = english ? 'packs + mystery box' : 'Packs + Mystery Box';
-  stats.children[1].firstElementChild.textContent = '15 €';
-  stats.children[1].lastElementChild.textContent = english ? 'mystery box' : 'Mystery Box';
+  const items = getSeasonCatalog(document.documentElement.lang).flatMap(category => category.items);
+  const essentials = items.filter(item => !item.mystery);
+  const glasses = items.find(item => item.id === 'glasses');
+  const jacket = items.find(item => item.id === 'winter_jacket');
+  const mystery = items.find(item => item.mystery);
+  const currency = new Intl.NumberFormat(english ? 'en-IE' : 'de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  stats.children[0].firstElementChild.textContent = String(essentials.length);
+  stats.children[0].lastElementChild.textContent = english ? 'essentials + mystery box' : 'Artikel + Mystery Box';
+  stats.children[1].firstElementChild.textContent = currency.format(Math.min(...essentials.map(item => item.price)));
+  stats.children[1].lastElementChild.textContent = english ? 'essentials from' : 'Artikel ab';
   const year = new Date().getFullYear();
   hero.querySelector('.winter-caption').textContent = (SHOP_SEASON === 'winter' ? 'WINTER / ' : 'WELCOME HOME / ') + year;
-  if (SHOP_SEASON === 'normal') {
-    h1.textContent = english ? 'Your new place. Your fresh start.' : 'Dein neues Zuhause. Dein guter Start.';
-    badge.textContent = english ? 'Everyday collection · Erlangen & Nürnberg' : 'Alltagskollektion · Erlangen & Nürnberg';
-    paragraphs[0].textContent = english ? 'Settle in with ready-made starter packs for your room, kitchen and everyday routine. Or let a mystery box surprise you.' : 'Komm an mit fertigen Starter-Packs für Zimmer, Küche und Alltag. Oder lass dich von einer Mystery Box überraschen.';
-    paragraphs[1].textContent = english ? 'See every item inside our packs. Choose your essentials and make yourself at home.' : 'Alle Pack-Inhalte auf einen Blick. Wähle deine Essentials und fühl dich zu Hause.';
-    tile.querySelector('.font-bold').textContent = 'Soft Landing';
-    tile.querySelector('.mt-3 span').textContent = english ? 'Sheets + pillow + duvet + towels · €25.50' : 'Bettwäsche + Kissen + Bettdecke + Handtücher · 25,50 €';
-    hero.querySelector('[role="img"]').setAttribute('aria-label', english ? 'A welcoming room' : 'Ein gemütliches Zimmer');
-  } else {
-    tile.querySelector('.font-bold').textContent = 'Cozy Cabin';
-    tile.querySelector('.mt-3 span').textContent = english ? 'Blanket + thermos + mugs · €25' : 'Decke + Thermoskanne + Tassen · 25 €';
-  }
+  h1.textContent = english ? 'Drinking glasses & winter jackets. Small prices.' : 'Gläser & Winterjacken. Für kleines Geld.';
+  badge.textContent = english ? 'Our first essentials · Erlangen & Nürnberg' : 'Unsere ersten Artikel · Erlangen & Nürnberg';
+  paragraphs[0].textContent = english ? 'Start with drinking glasses and a winter jacket at small prices. Or let our mystery box surprise you.' : 'Zum Start gibt es Gläser und Winterjacken zu kleinen Preisen. Oder lass dich von unserer Mystery Box überraschen.';
+  paragraphs[1].textContent = english
+    ? `Drinking glasses (set of 2) for ${currency.format(glasses.price)} · Winter jacket for ${currency.format(jacket.price)} · Mystery box for ${currency.format(mystery.price)}.`
+    : `Gläser-Set (2 Stück) für ${currency.format(glasses.price)} · Winterjacke für ${currency.format(jacket.price)} · Mystery Box für ${currency.format(mystery.price)}.`;
+  tile.querySelector('.font-bold').textContent = english ? 'Drinking glasses + winter jacket' : 'Gläser-Set + Winterjacke';
+  tile.querySelector('.mt-3 span').textContent = (english ? 'Together ' : 'Zusammen ') + currency.format(essentials.reduce((total, item) => total + item.price, 0));
+  hero.querySelector('[role="img"]').setAttribute('aria-label', english ? 'Winter inspiration for your first essentials' : 'Winter-Inspiration für deine ersten Artikel');
   const steps = document.querySelectorAll('#how h3');
-  steps[0].textContent = english ? 'Pick a pack or build your own' : 'Pack wählen oder selbst zusammenstellen';
-  steps[0].nextElementSibling.textContent = english ? 'Choose one of three starter packs with listed contents, a mystery box, or individual essentials.' : 'Wähle eines von drei Packs mit sichtbarem Inhalt, eine Mystery Box oder einzelne Essentials.';
+  steps[0].textContent = english ? 'Choose your essentials' : 'Artikel auswählen';
+  steps[0].nextElementSibling.textContent = english ? 'Choose drinking glasses, a winter jacket or our mystery box. Combine what you need.' : 'Wähle Gläser, eine Winterjacke oder unsere Mystery Box. Kombiniere, was du brauchst.';
   steps[1].textContent = english ? 'Review your order' : 'Bestellung prüfen';
-  steps[1].nextElementSibling.textContent = english ? 'See your selected packs, contents and total before payment.' : 'Prüfe deine Packs, Inhalte und den Gesamtpreis vor der Zahlung.';
+  steps[1].nextElementSibling.textContent = english ? 'Check your selected items and total before payment.' : 'Prüfe deine ausgewählten Artikel und den Gesamtpreis vor der Zahlung.';
 }
 
 let paymentFeedLoading = false;

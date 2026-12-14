@@ -8,7 +8,7 @@ export function resolveOrder(itemIds: unknown) {
   }
   return itemIds.map((id: string) => {
     const product: Product = catalog[id];
-    let contents = product.contents;
+    let contents = product.contents?.map(itemId => catalog[itemId]);
     if (product.mystery) {
       // Select three distinct, size-independent items server-side. The paid
       // order retains these contents privately for fulfillment.
@@ -21,7 +21,7 @@ export function resolveOrder(itemIds: unknown) {
     }
     return {
       id, name: product.name, price: product.price,
-      ...(contents ? { contents: contents.map(itemId => ({ id: itemId, name: catalog[itemId].name, price: catalog[itemId].price })) } : {}),
+      ...(contents ? { contents: contents.map(item => ({ id: item.id, name: item.name, price: item.price })) } : {}),
     };
   });
 }

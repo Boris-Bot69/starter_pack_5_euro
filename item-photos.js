@@ -4,6 +4,18 @@
 
   // Sichtgepruefte Beispielbilder; Produktdaten und Preise bleiben im Katalog.
   const photos = {
+  "glasses": {
+    "id": "E2XGRnqfHdQ",
+    "url": "https://images.unsplash.com/photo-1643114451704-8f44b1d1a681",
+    "source": "https://unsplash.com/photos/E2XGRnqfHdQ",
+    "author": "engin akyurt"
+  },
+  "winter_jacket": {
+    "id": "87m1_NfKld4",
+    "url": "https://images.unsplash.com/photo-1678884399113-0a2b079a31f5",
+    "source": "https://unsplash.com/photos/87m1_NfKld4",
+    "author": "Reynier Carl"
+  },
   "scarf": {
     "id": "uYF7pziBO8Y",
     "url": "https://images.unsplash.com/photo-1485527691629-8e370684924c?ixid=M3wxMTUxMTQ1fDB8MXxzZWFyY2h8MXx8a25pdCUyMHNjYXJmfGVufDB8fHx8MTc5NjIyNzAyMXww&ixlib=rb-4.1.0",

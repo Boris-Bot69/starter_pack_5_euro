@@ -46,8 +46,11 @@ Auch `catalog-data.js` und `shop.js` veröffentlichen. Nach Änderungen am Katal
 
 Die Website wählt von Dezember bis Februar automatisch die Winterkollektion.
 Mit `?season=normal` oder `?season=winter` können beide Kollektionen angezeigt werden.
-Jede Kollektion hat drei Starter-Packs, eine Mystery Box und einzelne Artikel.
-Pack-Inhalte werden in der Bestellung gespeichert. Eine Mystery Box enthält drei
+Beide Ansichten bieten zum Start ausschließlich ein Gläser-Set (2 Stück) für 2 €
+und eine Winterjacke für 5 € sowie die bestehende Mystery Box für 15 €.
+Weitere Einzelartikel und fertige Packs können nicht mehr bestellt werden.
+Die bisherigen Mystery-Box-Pools bleiben erhalten; ihre Artikel sind nicht einzeln
+bestellbar. Eine Mystery Box enthält drei
 unterschiedliche, serverseitig ausgewählte Artikel ohne Größenwahl; ihr Inhalt wird
 nur für die private Abwicklung gespeichert und nicht öffentlich angezeigt.
 
